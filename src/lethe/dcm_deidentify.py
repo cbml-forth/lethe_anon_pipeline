@@ -70,31 +70,35 @@ def run_ctp(
         ctp_lut = output_dir / "__patient_id_lookup_table.txt"
         with open(ctp_lut, "w") as fp:
             ctp_type: str = "ptid"
-            for k, v in pseudonym_generator.to_dict().items():
-                fp.write(f"{ctp_type}/{k} = {v}\n")
+            fp.writelines(
+                f"{ctp_type}/{k} = {v}\n"
+                for k, v in pseudonym_generator.to_dict().items()
+            )
         cmd.extend(["-lut", str(ctp_lut)])
 
         # Make sure that the CTP script has the @lookup command for PatientID:
         tree = etree.parse(anon_script)
         patient_id_element = tree.find('e[@t="00100020"]')
         patient_name_element = tree.find('e[@t="00100010"]')
-        pseudo_directive = "@lookup(this,ptid)"
         if patient_id_element is not None:
             # Updating CTP script to use @lookup for PatientID:
-            patient_id_element.text = pseudo_directive
-            # and also for PatientName:
-            patient_name_element.text = f"{pseudo_directive}@param(^Anonymous)"
-            anon_script = output_dir / "__anon.script"
-            tree.write(
-                anon_script,
-                xml_declaration=False,
-                encoding="UTF-8",
-                short_empty_elements=False,
-            )
+            patient_id_element.text = "@lookup(this,ptid)"
+        if patient_name_element is not None:
+            # and also for PatientName. The lookup table is keyed by PatientID,
+            # so look up the PatientID: "this" would be the patient's name,
+            # which is never in the table, and CTP quarantines every file.
+            patient_name_element.text = "@lookup(PatientID,ptid)@param(^Anonymous)"
+        anon_script = output_dir / "__anon.script"
+        tree.write(
+            anon_script,
+            xml_declaration=False,
+            encoding="UTF-8",
+            short_empty_elements=False,
+        )
 
     cmd.extend(["-da", str(anon_script)])
 
-    logger.info("Running CTP command, output will be saved to {}".format(output_dir))
+    logger.info(f"Running CTP command, output will be saved to {output_dir}")
     # logger.info(" ".join(cmd))
     process = subprocess.Popen(
         cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=cwd
@@ -104,7 +108,5 @@ def run_ctp(
     for line in err.decode("utf-8").splitlines():
         print(f"CTP ERROR: {line}")
     logger.info(
-        "CTP command completed, elapsed time: {} seconds, files anonymized: {}".format(
-            results.elapsed_time, results.processed_count
-        )
+        f"CTP command completed, elapsed time: {results.elapsed_time} seconds, files anonymized: {results.processed_count}"
     )
