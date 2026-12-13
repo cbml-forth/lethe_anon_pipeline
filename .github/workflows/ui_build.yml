@@ -22,7 +22,9 @@ jobs:
         build:
           - name: "Lethe-UI"
             platform: "linux/amd64"
-            os: "ubuntu-latest"
+            # The Wails build action only supports known Ubuntu releases and
+            # rejects 26.04, which ubuntu-latest now points to.
+            os: "ubuntu-24.04"
             nsis: false
           - name: "Lethe-UI.exe"
             platform: "windows/amd64"
