@@ -1,95 +1,241 @@
-html {
-    background-color: rgba(27, 38, 54, 1);
-    text-align: center;
-    color: white;
-}
-
-body {
-    margin: 0;
-    color: white;
-    font-family:
-        "Nunito",
-        -apple-system,
-        BlinkMacSystemFont,
-        "Segoe UI",
-        "Roboto",
-        "Oxygen",
-        "Ubuntu",
-        "Cantarell",
-        "Fira Sans",
-        "Droid Sans",
-        "Helvetica Neue",
-        sans-serif;
-}
-
 @font-face {
     font-family: "Nunito";
     font-style: normal;
     font-weight: 400;
-    src:
-        local(""),
-        url("assets/fonts/nunito-v16-latin-regular.woff2") format("woff2");
+    src: local(""), url("assets/fonts/nunito-v16-latin-regular.woff2") format("woff2");
 }
 
-#app main {
-    height: 100vh;
-    text-align: center;
+:root {
+    --pico-font-family-sans-serif: "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, sans-serif;
+    --pico-font-size: 15px;
+    --pico-form-element-spacing-vertical: 0.4rem;
+    --pico-form-element-spacing-horizontal: 0.75rem;
+    --accent: #7c8cff;
+    --ok: #3fb950;
+    --bad: #f85149;
 }
 
-.logo {
+[x-cloak] {
+    display: none !important;
+}
+
+html,
+body {
+    height: 100%;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+}
+
+/* ---- header ---- */
+
+.app-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 1rem 1.5rem 0.5rem;
+}
+.mac .app-header {
+    padding-top: 2.25rem; /* below the traffic-light buttons */
+}
+.app-header h1 {
+    font-size: 1.4rem;
+    margin: 0;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+}
+.app-header h1 span {
+    color: var(--pico-color);
+    font-weight: 400;
+    letter-spacing: 0;
+    margin-left: 0.4rem;
+}
+.app-header p {
+    margin: 0.2rem 0 0;
+    color: var(--pico-muted-color);
+    font-size: 0.85rem;
+}
+.docker-status {
+    font-size: 0.85rem;
+    white-space: nowrap;
+    cursor: default;
+}
+.docker-status.ok {
+    color: var(--ok);
+}
+.docker-status.down {
+    color: var(--bad);
+}
+
+main {
+    flex: 1;
+    min-height: 0;
+    padding: 0.5rem 1.5rem 1rem;
+}
+
+/* ---- form ---- */
+
+.form-view {
+    overflow-y: auto;
+    scroll-padding-bottom: 5rem; /* room for the sticky Run bar */
+}
+
+.banner {
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--pico-border-radius);
+    font-size: 0.9rem;
+    margin-bottom: 0.75rem;
+}
+.banner.error {
+    background: rgba(248, 81, 73, 0.12);
+    border: 1px solid rgba(248, 81, 73, 0.5);
+}
+
+h2.section {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--pico-muted-color);
+    border-bottom: 1px solid var(--pico-muted-border-color);
+    padding-bottom: 0.25rem;
+    margin: 1rem 0 0.5rem;
+}
+
+.row {
+    display: grid;
+    grid-template-columns: 11rem 1fr;
+    gap: 1rem;
+    align-items: start;
+    margin-bottom: 0.45rem;
+}
+.row > label,
+.row > .label {
+    padding-top: 0.45rem;
+    margin: 0;
+    color: var(--pico-muted-color);
+}
+.row.disabled > label {
+    opacity: 0.5;
+}
+.row input:not([type="checkbox"], [type="radio"]),
+.row [role="group"] {
+    margin-bottom: 0;
+}
+.row small {
     display: block;
-    width: 50%;
-    height: 50%;
-    margin: auto;
-    padding: 10% 0 0;
-    background-position: center;
-    background-repeat: no-repeat;
-    background-image: url("./assets/images/logo-universal.png");
-    background-size: 100% 100%;
-    background-origin: content-box;
+    margin: 0.2rem 0 0;
 }
-.result {
-    height: 20px;
-    line-height: 20px;
-    margin: 1.5rem auto;
+small.err {
+    color: var(--bad);
 }
-.input-box {
-    margin: 1rem auto;
-    width: 100%;
+small.hint {
+    color: var(--pico-muted-color);
 }
-.input-box .btn {
-    width: 100px;
-    height: 30px;
-    line-height: 30px;
-    border-radius: 3px;
-    border: none;
-    margin: 0 0 0 20px;
-    padding: 0 8px;
-    cursor: pointer;
+input.narrow {
+    max-width: 8rem;
 }
-.input-box .btn:hover {
-    background-image: linear-gradient(to top, #cfd9df 0%, #e2ebf0 100%);
-    color: #333333;
+label.switch,
+.choices {
+    padding-top: 0.45rem;
+    margin: 0;
+}
+.choices {
+    display: flex;
+    gap: 1.5rem;
+}
+.choices label {
+    margin: 0;
 }
 
-.input-box input {
-    border: none;
-    width: 150px;
-    border-radius: 3px;
-    outline: none;
-    height: 30px;
-    line-height: 30px;
-    padding: 0 10px;
-    background-color: rgba(240, 240, 240, 1);
-    -webkit-font-smoothing: antialiased;
+details.command {
+    margin: 1rem 0 0;
+}
+details.command summary {
+    color: var(--pico-muted-color);
+    font-size: 0.9rem;
+}
+details.command pre {
+    margin: 0.5rem 0;
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+button.small {
+    padding: 0.25rem 0.75rem;
+    font-size: 0.85rem;
 }
 
-.input-box input:hover {
-    border: none;
-    background-color: rgba(255, 255, 255, 1);
+.actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+.actions button {
+    margin: 0;
+    width: auto;
+}
+/* Keep the Run button in view when the form scrolls. */
+.form-view .actions {
+    position: sticky;
+    bottom: 0;
+    margin-top: 0.5rem;
+    padding: 0.75rem 0;
+    background: var(--pico-background-color);
+    border-top: 1px solid var(--pico-muted-border-color);
+}
+.flash {
+    color: var(--pico-muted-color);
+    font-size: 0.9rem;
+}
+.footnote {
+    margin-left: auto;
+    font-size: 0.8rem;
+    color: var(--pico-muted-color);
 }
 
-.input-box input:focus {
-    border: none;
-    background-color: rgba(255, 255, 255, 1);
+/* ---- run ---- */
+
+.run-view {
+    display: flex;
+    flex-direction: column;
+}
+.run-status {
+    display: flex;
+    gap: 1.25rem;
+    align-items: baseline;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+}
+.run-status .ok {
+    color: var(--ok);
+}
+.run-status .failed {
+    color: var(--bad);
+}
+.muted {
+    color: var(--pico-muted-color);
+    font-weight: 400;
+    font-size: 0.9rem;
+}
+
+pre.log {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 0.75rem 1rem;
+    overflow: auto;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+pre.log .sys {
+    color: var(--accent);
+}
+label.follow {
+    margin: 0 0 0 auto;
+    font-size: 0.9rem;
 }

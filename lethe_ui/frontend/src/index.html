@@ -1,441 +1,175 @@
 <!doctype html>
-<html>
+<html lang="en" data-theme="dark">
     <head>
-        <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-        <meta http-equiv="X-UA-Compatible" content="IE=Edge, Chrome=1" />
+        <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <link
-            rel="icon"
-            type="image/png"
-            href="data:image/png;base64,iVBORw0KGgo="
-        />
-        <script src="assets/js/alpinejs" defer></script>
+        <title>LETHE UI</title>
         <link rel="stylesheet" href="assets/css/pico.min.css" />
+        <link rel="stylesheet" href="main.css" />
         <script src="main.js"></script>
-        <script
-            src="assets/js/copy-button.min.js"
-            data-selector="pre > code, blockquote"
-            defer
-        ></script>
-        <link href="assets/css/copy-button.min.css" rel="stylesheet" />
-        <style>
-            pre {
-                white-space: pre-wrap; /* Since CSS 2.1 */
-                white-space: -moz-pre-wrap; /* Mozilla, since 1999 */
-                white-space: -pre-wrap; /* Opera 4-6 */
-                white-space: -o-pre-wrap; /* Opera 7 */
-                word-wrap: break-word; /* Internet Explorer 5.5+ */
-            }
-            .copy-button {
-                display: inline-block;
-            }
-        </style>
+        <script src="assets/js/alpinejs" defer></script>
     </head>
 
-    <body id="app" class="app">
-        <main class="container">
-            <header style="--wails-draggable: drag">
-                <nav>
-                    <ul>
-                        <li><strong>FORTH-ICS, CBML</strong></li>
-                    </ul>
-                    <ul>
-                        <li><a href="#">About</a></li>
-                    </ul>
-                </nav>
-                <hgroup>
-                    <h2>LETHE Anonymization Pipeline UI</h2>
-                    <p>Parameterize and run a new anonymization pipeline</p>
-                </hgroup>
-            </header>
-            <div
-                id="params"
-                class="input-box"
-                onsubmit=""
-                x-data="run_pipeline"
-            >
-                <fieldset role="group">
-                    <input
-                        x-model="site_id"
-                        placeholder="Site ID"
-                        autocomplete="off"
-                        autocorrect="off"
-                        autocapitalize="off"
-                        autofocus
-                    />
-                </fieldset>
-                <fieldset role="group">
-                    <input
-                        x-model="input_dir"
-                        id="input_folder"
-                        placeholder="Input folder to read the DICOM files from"
-                        autocomplete="off"
-                        autocorrect="off"
-                        autocapitalize="off"
-                    />
-                    <input
-                        @click="selectInputDir"
-                        type="submit"
-                        value="Select Input Folder"
-                    />
-                </fieldset>
-                <fieldset role="group">
-                    <input
-                        x-model="output_dir"
-                        id="output_folder"
-                        placeholder="Output folder to write the anonymized DICOM files to"
-                        autocomplete="off"
-                        autocorrect="off"
-                        autocapitalize="off"
-                    />
-                    <input
-                        @click="selectOutputDir"
-                        type="submit"
-                        class="secondary"
-                        value="Select Output Folder"
-                    />
-                </fieldset>
-                <details class="contrast">
-                    <summary>Additional Parameters</summary>
-                    <fieldset class="grid">
-                        <div>
-                            <label>
-                                <input type="checkbox" x-model="ctp" />
-                                Run CTP
-                            </label>
-                            <label>
-                                <input type="checkbox" x-model="pseudonymize" />
-                                Pseudonymize
-                            </label>
-                            <label
-                                htmlFor="threads-number-input"
-                                for="threads-number-input"
-                            >
-                                Number of Threads:
-                                <input
-                                    id="threads-number-input"
-                                    type="number"
-                                    x-model="threads"
-                                    size="3"
-                                    min="4"
-                                    max="40"
-                                    data-tooltip="How many threads to use"
-                                />
-                            </label>
-                        </div>
-                        <fieldset>
-                            <legend>PII text redaction settings:</legend>
-                            <label htmlFor="ocr-no" for="ocr-no">
-                                <input
-                                    id="ocr-no"
-                                    type="radio"
-                                    name="ocr"
-                                    value=""
-                                    x-model="ocr"
-                                />
-                                No OCR
-                            </label>
-                            <label htmlFor="ocr-tesseract" for="ocr-tesseract">
-                                <input
-                                    id="ocr-tesseract"
-                                    type="radio"
-                                    name="ocr"
-                                    value="--ocr"
-                                    x-model="ocr"
-                                />
-                                Tesseract OCR
-                            </label>
-                            <label htmlFor="ocr-paddle" for="ocr-paddle">
-                                <input
-                                    id="ocr-paddle"
-                                    type="radio"
-                                    name="ocr"
-                                    value="--paddle-ocr"
-                                    x-model="ocr"
-                                />
-                                PaddleOCR
-                            </label>
-                        </fieldset>
-                    </fieldset>
+    <body x-data="letheApp">
+        <header class="app-header" style="--wails-draggable: drag">
+            <div>
+                <h1>LETHE <span>Anonymization Pipeline</span></h1>
+                <p>FORTH-ICS · CBML — parameterize and run a new anonymization pipeline</p>
+            </div>
+            <span
+                class="docker-status"
+                :class="docker.ok ? 'ok' : 'down'"
+                :title="docker.ok ? '' : docker.error"
+                x-text="docker.ok ? '● docker ' + docker.version : (docker.checked ? '● docker unavailable · retrying' : '● checking docker…')"
+            ></span>
+        </header>
 
-                    <div x-show="canStart">
-                        <pre><code x-text="cmd" id="cmd"></code></pre>
-                        <div @dispatch="console.log('CMD: ' + cmd)"></div>
+        <!-- ================= Form ================= -->
+        <main class="form-view" x-show="view === 'form'">
+            <p class="banner error" x-show="configError" x-text="'Config: ' + configError"></p>
+            <p class="banner error" x-show="docker.checked && !docker.ok">
+                Docker is not available: <span x-text="docker.error"></span>.
+                Start Docker (or Docker Desktop); this is checked again every few seconds.
+            </p>
+
+            <form @submit.prevent="startRun()" novalidate>
+                <section>
+                    <div class="row">
+                        <label for="siteId">Site ID</label>
+                        <div>
+                            <input id="siteId" x-model="form.siteId" autocomplete="off" autocorrect="off"
+                                autocapitalize="off" spellcheck="false" :aria-invalid="invalid('siteId')" />
+                            <small class="err" x-show="invalid('siteId')" x-text="errors.siteId"></small>
+                        </div>
                     </div>
+                    <div class="row">
+                        <label for="inputDir">Input folder</label>
+                        <div>
+                            <div role="group">
+                                <input id="inputDir" x-model="form.inputDir" placeholder="Folder with the DICOM files"
+                                    autocomplete="off" spellcheck="false" :aria-invalid="invalid('inputDir')" />
+                                <button type="button" class="secondary" @click="browse('inputDir', 'Select input folder')">Browse…</button>
+                            </div>
+                            <small class="err" x-show="invalid('inputDir')" x-text="errors.inputDir"></small>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <label for="outputDir">Output folder</label>
+                        <div>
+                            <div role="group">
+                                <input id="outputDir" x-model="form.outputDir"
+                                    placeholder="Folder for the anonymized files (created if missing)"
+                                    autocomplete="off" spellcheck="false" :aria-invalid="invalid('outputDir')" />
+                                <button type="button" class="secondary" @click="browse('outputDir', 'Select output folder')">Browse…</button>
+                            </div>
+                            <small class="err" x-show="invalid('outputDir')" x-text="errors.outputDir"></small>
+                        </div>
+                    </div>
+                </section>
+
+                <h2 class="section">Options</h2>
+                <section>
+                    <div class="row">
+                        <span class="label">Run CTP</span>
+                        <label class="switch"><input type="checkbox" role="switch" x-model="form.ctp" />
+                            <span x-text="form.ctp ? 'on' : 'off'"></span></label>
+                    </div>
+                    <div class="row">
+                        <span class="label">Pseudonymize</span>
+                        <label class="switch"><input type="checkbox" role="switch" x-model="form.pseudonymize" />
+                            <span x-text="form.pseudonymize ? 'on' : 'off'"></span></label>
+                    </div>
+                    <div class="row" :class="!form.pseudonymize && 'disabled'">
+                        <label for="prefix">Pseudonym prefix</label>
+                        <div>
+                            <input id="prefix" x-model="form.pseudonymPrefix" :disabled="!form.pseudonymize"
+                                autocomplete="off" spellcheck="false" />
+                            <small class="hint">Pseudonyms are &lt;prefix&gt;&lt;number&gt;; <code>{site_id}</code> is replaced by the site ID.</small>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <span class="label">PII text redaction</span>
+                        <div class="choices" role="radiogroup">
+                            <label><input type="radio" name="ocr" value="" x-model="form.ocr" /> No OCR</label>
+                            <label><input type="radio" name="ocr" value="tesseract" x-model="form.ocr" /> Tesseract OCR</label>
+                            <label><input type="radio" name="ocr" value="paddle" x-model="form.ocr" /> PaddleOCR</label>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <label for="threads">Threads</label>
+                        <div>
+                            <input id="threads" class="narrow" type="number" min="1" max="512" x-model="form.threads"
+                                :aria-invalid="invalid('threads')" />
+                            <small class="err" x-show="invalid('threads')" x-text="errors.threads"></small>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <span class="label">Hierarchical output</span>
+                        <label class="switch"><input type="checkbox" role="switch" x-model="form.hierarchical" />
+                            <span x-text="form.hierarchical ? 'on' : 'off'"></span></label>
+                    </div>
+                    <div class="row">
+                        <span class="label">Extract tags</span>
+                        <label class="switch"><input type="checkbox" role="switch" x-model="form.extractTags" />
+                            <span x-text="form.extractTags ? 'on' : 'off'"></span></label>
+                    </div>
+                    <div class="row">
+                        <span class="label">Verbose logging</span>
+                        <label class="switch"><input type="checkbox" role="switch" x-model="form.verbose" />
+                            <span x-text="form.verbose ? 'on' : 'off'"></span></label>
+                    </div>
+                </section>
+
+                <h2 class="section">Docker</h2>
+                <section>
+                    <div class="row">
+                        <label for="image">Image</label>
+                        <div>
+                            <input id="image" x-model="form.image" autocomplete="off" spellcheck="false"
+                                :aria-invalid="invalid('image')" />
+                            <small class="err" x-show="invalid('image')" x-text="errors.image"></small>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <span class="label">Pull before run</span>
+                        <label class="switch"><input type="checkbox" role="switch" x-model="form.alwaysPull" />
+                            <span x-text="form.alwaysPull ? 'on' : 'off'"></span></label>
+                    </div>
+                </section>
+
+                <details class="command" @toggle="$el.open && $nextTick(() => $el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))">
+                    <summary>Docker command</summary>
+                    <pre><code x-text="command"></code></pre>
+                    <button type="button" class="outline secondary small" @click="copy(command, 'Command copied')">Copy command</button>
                 </details>
 
-                <button
-                    type="submit"
-                    data-target="container_running_modal"
-                    onclick="toggleModal(event)"
-                    @click="runContainer"
-                    x-show="canStart"
-                >
-                    Run!
-                </button>
-                <!--<button type="submit" x-show="canStart" @click="runContainer">
-                    Run
-                </button>-->
-                <!-- Running Pipeline Modal -->
-                <dialog id="container_running_modal">
-                    <article>
-                        <header>
-                            <button
-                                aria-label="Close"
-                                rel="prev"
-                                data-target="container_running_modal"
-                                onclick="toggleModal(event)"
-                                x-show="hasFinished"
-                            ></button>
-                            <h3>
-                                <span x-show="isRunning">Running...</span>
-                                <span x-show="hasFinished"
-                                    >Finished
-                                    <span x-show="hasFailed">with Error</span>
-                                </span>
-                            </h3>
-                        </header>
-                        <span aria-busy="true" x-show="isRunning"
-                            >Run ID:
-                            <code x-text="run_id" id="container_id"></code>
-                        </span>
-                        <span x-show="!hasFailed && hasFinished"
-                            >Run ID:
-                            <code x-text="run_id" id="container_id"></code> has
-                            finished!
-                        </span>
-                        <span x-show="hasFailed"
-                            >Run ID:
-                            <code x-text="run_id" id="container_id"></code> has
-                            failed!
-                        </span>
+                <div class="actions">
+                    <button type="submit" :disabled="!docker.ok" :title="docker.ok ? '' : 'Docker is not available'">▶ Run pipeline</button>
+                    <span class="flash" role="status" x-text="flash"></span>
+                    <span class="footnote"><span x-text="version"></span> · State &amp; config: <code x-text="stateDir"></code></span>
+                </div>
+            </form>
+        </main>
 
-                        <footer>
-                            <button
-                                x-if="hasFinished"
-                                autofocus
-                                data-target="container_running_modal"
-                                onclick="toggleModal(event)"
-                            >
-                                Close
-                            </button>
-                        </footer>
-                    </article>
-                </dialog>
+        <!-- ================= Run ================= -->
+        <main class="run-view" x-show="view === 'run'" x-cloak>
+            <div class="run-status">
+                <span :aria-busy="!run.done" :class="run.done && (run.ok ? 'ok' : 'failed')" x-text="statusText()"></span>
+                <span class="muted" x-text="elapsedText()"></span>
+                <span class="muted" x-show="run.id" x-text="'container ' + run.id.slice(0, 12)"></span>
             </div>
 
-            <script>
-                document.addEventListener("alpine:init", () => {
-                    console.log("Config", window.__APP_CONFIG_);
-                    Alpine.data("run_pipeline", () => ({
-                        image: "ghcr.io/cbml-forth/eucaim_anon_pipeline",
-                        site_id:
-                            (window.__APP_CONFIG__ &&
-                                window.__APP_CONFIG__.SiteID) ||
-                            "MOZ",
-                        input_dir: "",
-                        output_dir: "",
-                        threads: "10",
-                        ctp: true,
-                        pseudonymize: false,
+            <pre id="log" class="log" @scroll="onLogScroll()"></pre>
 
-                        ocr: "",
-                        verbose: true,
-
-                        container_id: "",
-                        isRunning: false,
-
-                        run_id: "",
-                        error: "",
-                        hasFailed: false,
-                        hasFinished: false,
-                        cmd() {
-                            const ctp = this.ctp ? "--ctp" : "--no-ctp";
-                            const pseudonymize = this.pseudonymize
-                                ? "--pseudonymize"
-                                : "--no-pseudonymize";
-                            return `docker run -it -v "${this.input_dir}:/input" -v "${this.output_dir}:/output" ${this.image} run ${this.ocr} ${ctp} ${pseudonymize} --threads ${this.threads} ${this.site_id} ${this.verbose && "-v"}`;
-                        },
-                        canStart() {
-                            return (
-                                this.input_dir &&
-                                this.output_dir &&
-                                this.site_id
-                            );
-                        },
-                        selectInputDir() {
-                            const self = this;
-                            window.go.main.App.SelectDirectory()
-                                .then((result) => {
-                                    console.log(
-                                        `User selected directory: ${result}`,
-                                    );
-                                    if (result != "") {
-                                        self.input_dir = result;
-                                        // self.setCmd();
-                                    }
-                                })
-                                .catch((err) => {
-                                    console.log(err);
-                                });
-                        },
-                        selectOutputDir() {
-                            const self = this;
-                            window.go.main.App.SelectDirectory()
-                                .then((result) => {
-                                    console.log(
-                                        `User selected directory: ${result}`,
-                                    );
-                                    if (result != "") {
-                                        self.output_dir = result;
-                                        // self.setCmd();
-                                    }
-                                })
-                                .catch((err) => {
-                                    console.log(err);
-                                });
-                            console.log("finished");
-                        },
-
-                        checkRun() {
-                            const self = this;
-                            console.log(
-                                `Checking status of ${self.container_id}`,
-                            );
-
-                            go.main.App.GetContainerStatus(
-                                self.container_id,
-                            ).then((result) => {
-                                console.log(`Get Container Status: ${result}`);
-
-                                self.isRunning = result == "running";
-                                self.hasFailed = result == "failed";
-                                self.hasFinished =
-                                    result == "failed" || result == "finished";
-                                if (self.isRunning) {
-                                    setTimeout(() => self.checkRun(), 3000);
-                                } else {
-                                    const modal = document.getElementById(
-                                        "container_running_modal",
-                                    );
-                                    // "created", "running", "paused", "restarting", "removing", "exited", or "dead"
-                                    // closeModal(modal);
-                                }
-                            });
-                        },
-                        runContainer() {
-                            const self = this;
-
-                            self.isRunning = true;
-                            self.hasFailed = false;
-                            self.hasFinished = false;
-                            go.main.App.RunContainer({
-                                Image: this.image,
-                                SiteID: this.site_id,
-                                InputDir: this.input_dir,
-                                OutputDir: this.output_dir,
-                                Pseudonymize: this.pseudonymize,
-                            })
-                                .then((result) => {
-                                    console.log(
-                                        `Container Status: ${JSON.stringify(result)}`,
-                                    );
-                                    if (result.Error != "") {
-                                        self.isRunning = false;
-                                        self.hasFailed = true;
-                                        self.hasFinished = true;
-                                        return;
-                                    }
-                                    self.isRunning = true;
-                                    self.container_id = result.ID;
-                                    self.run_id = self.container_id.substr(
-                                        0,
-                                        10,
-                                    );
-                                    setTimeout(() => self.checkRun(), 1000);
-                                })
-                                .catch((err) => {
-                                    console.log(err);
-                                });
-                            console.log("finished");
-                        },
-
-                        copyCommand() {
-                            const text = this.cmd();
-
-                            if ("clipboard" in navigator) {
-                                navigator.clipboard
-                                    .writeText(text)
-                                    .then(() => {
-                                        console.log(
-                                            `Text "${text}" copied successfully`,
-                                        );
-                                    })
-                                    .catch((err) =>
-                                        console.error(err.name, err.message),
-                                    );
-                            } else {
-                                const textArea =
-                                    document.createElement("textarea");
-                                textArea.value = text;
-                                textArea.style.opacity = "0";
-                                document.body.appendChild(textArea);
-                                textArea.focus();
-                                textArea.select();
-                                try {
-                                    const success =
-                                        document.execCommand("copy");
-                                    console.log(
-                                        `Text copy was ${success ? "successful" : "unsuccessful"}.`,
-                                    );
-                                } catch (err) {
-                                    console.error(err);
-                                }
-                                document.body.removeChild(textArea);
-                            }
-                        },
-                    }));
-                });
-            </script>
-
-            <!-- Modal example -->
-            <dialog id="modal-confirm-run">
-                <article>
-                    <header>
-                        <button
-                            aria-label="Close"
-                            rel="prev"
-                            data-target="modal-confirm-run"
-                            onclick="toggleModal(event)"
-                        ></button>
-                        <h3>Run Pipeline</h3>
-                    </header>
-                    <p>
-                        You are about to run the anonymization pipeline. Are you
-                        sure you want to proceed?
-                    </p>
-                    <footer>
-                        <button
-                            role="button"
-                            class="secondary"
-                            data-target="modal-confirm-run"
-                            onclick="toggleModal(event)"
-                        >
-                            Cancel</button
-                        ><button
-                            autofocus
-                            data-target="container_running_modal"
-                            onclick="toggleModal(event)"
-                        >
-                            Confirm
-                        </button>
-                    </footer>
-                </article>
-            </dialog>
+            <div class="actions">
+                <button type="button" class="contrast" x-show="!run.done" :disabled="!run.id || run.phase === 'stopping'"
+                    @click="stopRun()">■ Stop</button>
+                <button type="button" x-show="run.done" @click="view = 'form'">← Back to the form</button>
+                <button type="button" class="secondary" x-show="run.done" @click="openOutput()">Open output folder</button>
+                <button type="button" class="outline secondary" @click="copy(logText(), 'Log copied')">Copy log</button>
+                <label class="follow"><input type="checkbox" x-model="follow" @change="follow && scrollLog()" /> Follow</label>
+                <span class="flash" role="status" x-text="flash"></span>
+            </div>
         </main>
-        <footer>
-            <!--  -->
-        </footer>
-        <script src="assets/js/modal.js"></script>
     </body>
 </html>
