@@ -57,3 +57,52 @@ jobs:
           name: Wails Build ${{ runner.os }} ${{ matrix.build.name }}
           path: ${{ github.workspace }}/lethe_ui/build/bin/**
           if-no-files-found: error
+
+  tui:
+    name: Lethe TUI
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lethe_tui
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: lethe_tui/go.mod
+          cache-dependency-path: lethe_tui/go.sum
+
+      - name: Test
+        run: |
+          go vet ./...
+          go test ./...
+
+      # Pure Go (no cgo), so every platform cross-compiles from Linux.
+      - name: Build
+        run: |
+          set -eu
+          mkdir -p dist
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
+            os=${target%/*}; arch=${target#*/}
+            ext=""; [ "$os" = windows ] && ext=.exe
+            echo "building $os/$arch"
+            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w" \
+              -o "dist/lethe-tui-$os-$arch$ext" .
+          done
+          ls -l dist
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lethe TUI
+          path: lethe_tui/dist/*
+          if-no-files-found: error
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: lethe_tui/dist/*
