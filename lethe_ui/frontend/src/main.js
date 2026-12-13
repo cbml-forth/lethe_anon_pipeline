@@ -49,7 +49,8 @@ document.addEventListener("alpine:init", () => {
       const st = await window.go.main.App.Init();
       this.form = { ...this.form, ...st.form };
       this.stateDir = st.stateDir;
-      this.version = await window.go.main.App.Version();
+      // Not awaited: the version is cosmetic and must not hold up the form.
+      window.go.main.App.Version().then((v) => (this.version = v), () => {});
       this.configError = st.error;
 
       let timer = null;

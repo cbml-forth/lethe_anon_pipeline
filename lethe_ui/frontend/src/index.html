@@ -32,7 +32,7 @@
                 Start Docker (or Docker Desktop); this is checked again every few seconds.
             </p>
 
-            <form @submit.prevent="startRun()" novalidate>
+            <form id="run-form" @submit.prevent="startRun()" novalidate>
                 <section>
                     <div class="row">
                         <label for="siteId">Site ID</label>
@@ -143,11 +143,6 @@
                     <button type="button" class="outline secondary small" @click="copy(command, 'Command copied')">Copy command</button>
                 </details>
 
-                <div class="actions">
-                    <button type="submit" :disabled="!docker.ok" :title="docker.ok ? '' : 'Docker is not available'">▶ Run pipeline</button>
-                    <span class="flash" role="status" x-text="flash"></span>
-                    <span class="footnote"><span x-text="version"></span> · State &amp; config: <code x-text="stateDir"></code></span>
-                </div>
             </form>
         </main>
 
@@ -160,16 +155,28 @@
             </div>
 
             <pre id="log" class="log" @scroll="onLogScroll()"></pre>
-
-            <div class="actions">
-                <button type="button" class="contrast" x-show="!run.done" :disabled="!run.id || run.phase === 'stopping'"
-                    @click="stopRun()">■ Stop</button>
-                <button type="button" x-show="run.done" @click="view = 'form'">← Back to the form</button>
-                <button type="button" class="secondary" x-show="run.done" @click="openOutput()">Open output folder</button>
-                <button type="button" class="outline secondary" @click="copy(logText(), 'Log copied')">Copy log</button>
-                <label class="follow"><input type="checkbox" x-model="follow" @change="follow && scrollLog()" /> Follow</label>
-                <span class="flash" role="status" x-text="flash"></span>
-            </div>
         </main>
+
+        <!-- ================= Footer: always at the bottom of the window ================= -->
+        <footer class="app-footer">
+            <template x-if="view === 'form'">
+                <div class="actions">
+                    <button type="submit" form="run-form" :disabled="!docker.ok"
+                        :title="docker.ok ? '' : 'Docker is not available'">▶ Run pipeline</button>
+                </div>
+            </template>
+            <template x-if="view === 'run'">
+                <div class="actions">
+                    <button type="button" class="contrast" x-show="!run.done" :disabled="!run.id || run.phase === 'stopping'"
+                        @click="stopRun()">■ Stop</button>
+                    <button type="button" x-show="run.done" @click="view = 'form'">← Back to the form</button>
+                    <button type="button" class="secondary" x-show="run.done" @click="openOutput()">Open output folder</button>
+                    <button type="button" class="outline secondary" @click="copy(logText(), 'Log copied')">Copy log</button>
+                    <label class="follow"><input type="checkbox" x-model="follow" @change="follow && scrollLog()" /> Follow</label>
+                </div>
+            </template>
+            <span class="flash" role="status" x-text="flash"></span>
+            <span class="footnote"><span x-text="version"></span> · State &amp; config: <code x-text="stateDir"></code></span>
+        </footer>
     </body>
 </html>

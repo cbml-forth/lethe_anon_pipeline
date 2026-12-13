@@ -80,7 +80,6 @@ main {
 
 .form-view {
     overflow-y: auto;
-    scroll-padding-bottom: 5rem; /* room for the sticky Run bar */
 }
 
 .banner {
@@ -171,20 +170,24 @@ button.small {
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    margin-top: 1rem;
 }
 .actions button {
     margin: 0;
     width: auto;
 }
-/* Keep the Run button in view when the form scrolls. */
-.form-view .actions {
-    position: sticky;
-    bottom: 0;
-    margin-top: 0.5rem;
-    padding: 0.75rem 0;
-    background: var(--pico-background-color);
+/* The footer stays at the bottom of the window: the views above it fill the
+   remaining height and scroll on their own. */
+.app-footer {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 1.5rem;
     border-top: 1px solid var(--pico-muted-border-color);
+    background: var(--pico-background-color);
+}
+.app-footer .actions {
+    margin: 0;
 }
 .flash {
     color: var(--pico-muted-color);
@@ -236,6 +239,6 @@ pre.log .sys {
     color: var(--accent);
 }
 label.follow {
-    margin: 0 0 0 auto;
+    margin: 0 0 0 0.5rem;
     font-size: 0.9rem;
 }
