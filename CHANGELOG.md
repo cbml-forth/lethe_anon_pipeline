@@ -14,12 +14,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   shares its settings and pseudonym database with Lethe-UI.
 - The UI build workflow also builds `lethe-tui` for Linux, macOS and Windows
   (amd64 and arm64) and attaches the binaries to releases.
+- `-v`/`--verbose` can be repeated for more detail: `-v` makes OCR and the
+  clinical CSV hashing verbose, `-vv` also makes CTP verbose and logs the
+  secret key.
+- Lethe-UI has the same options as `lethe-tui` and shares its settings. It
+  runs the pipeline through the Docker API, shows the container log live
+  and can stop the run, copy the log and open the output folder. It also
+  shows the Docker status and its version.
+
+### Changed
+
+- CTP's output is shown live in the terminal, and a non-zero CTP exit code
+  is logged as an error.
+- Temporary folders (for OCR, and for CTP with hierarchical output) are
+  created inside the output folder instead of the system's temp folder.
 
 ### Fixed
 
 - `--ctp --pseudonymize` produced no output: CTP quarantined every file
   because PatientName was looked up by the patient's name instead of the
   PatientID. Broken since 0.11.4.
+- Temporary folders were never deleted. They are now removed when the run
+  ends, also when a step fails or the run is interrupted.
 
 ## [0.11.6] - 2026-12-11
 
