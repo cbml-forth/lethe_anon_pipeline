@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.7] - 2026-12-15
+
 ### Added
 
 - `lethe-tui`, a terminal UI for running the pipeline with Docker (in
@@ -253,7 +255,8 @@ No user-facing changes (version bump).
 - Docker image built on tags.
 - EUPL v1.2 license.
 
-[Unreleased]: https://github.com/cbml-forth/lethe_anon_pipeline/compare/v0.11.6...HEAD
+[Unreleased]: https://github.com/cbml-forth/lethe_anon_pipeline/compare/v0.11.7...HEAD
+[0.11.7]: https://github.com/cbml-forth/lethe_anon_pipeline/compare/v0.11.6...v0.11.7
 [0.11.6]: https://github.com/cbml-forth/lethe_anon_pipeline/compare/v0.11.5...v0.11.6
 [0.11.5]: https://github.com/cbml-forth/lethe_anon_pipeline/compare/v0.11.4...v0.11.5
 [0.11.4]: https://github.com/cbml-forth/lethe_anon_pipeline/compare/v0.11.3...v0.11.4
