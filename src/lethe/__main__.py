@@ -5,6 +5,7 @@ import textwrap
 from itertools import groupby
 from operator import attrgetter
 from pathlib import Path
+from typing import Annotated
 
 import rich
 import typer
@@ -13,7 +14,6 @@ from loguru import logger
 from rich.console import Console
 from rich.table import Table
 from stdnum import luhn
-from typing_extensions import Annotated
 
 from .dcm_deidentify import run_ctp
 from .defaults import (
@@ -190,16 +190,16 @@ def series_info(
     key: attrgetter[str] = attrgetter("series_description")
     series_info = sorted(series_info_list, key=key)
 
-    rows: list[tuple[str]] = []
+    rows: list[tuple[str, str, str, str, str]] = []
     total_count = 0
     total_img_count = 0
     for descr, g in groupby(series_info, key):
         infos = list(g)
         total_count += len(infos)
         total_img_count += sum(i.image_count for i in infos)
-        modalities = set(i.modality for i in infos)
-        pids_cnt = len(set(i.patient_id for i in infos))
-        studies_cnt = len(set((i.patient_id, i.study_uid) for i in infos))
+        modalities = {i.modality for i in infos}
+        pids_cnt = len({i.patient_id for i in infos})
+        studies_cnt = len({(i.patient_id, i.study_uid) for i in infos})
         rows.append(
             (
                 descr,
@@ -239,8 +239,8 @@ def series_info(
     table.add_column("Studies count")
     table.add_column("Series count", style="green")
 
-    pids = set(i.patient_id for i in series_info)
-    studies = set((i.patient_id, i.study_uid) for i in series_info)
+    pids = {i.patient_id for i in series_info}
+    studies = {(i.patient_id, i.study_uid) for i in series_info}
     for row in rows:
         table.add_row(*row)
     console.print()
@@ -475,10 +475,16 @@ def run(
             ),
         ),
     ] = True,
-    verbose: Annotated[
-        bool,
-        typer.Option("--verbose", "-v", help="Enable verbose logging"),
-    ] = False,
+    verbose_level: Annotated[
+        int,
+        typer.Option(
+            "--verbose",
+            "-v",
+            count=True,
+            metavar="",
+            help="Enable verbose logging (repeat for more, e.g. -vv)",
+        ),
+    ] = 0,
     version: Annotated[
         bool | None,
         typer.Option(
@@ -522,6 +528,9 @@ def run(
     input_dir_images = input_dir.absolute()
     output_dir = output_dir.absolute()
 
+    basic_verbose = verbose_level >= 1
+    more_verbose = verbose_level >= 2
+
     pseudonym_gen: PseudonymGenerator | None = None
     if pseudonymize:
         pepper = site_id  # We overwrite the "secret" key to be the Site ID since we are pseudonymizing
@@ -534,19 +543,27 @@ def run(
         for patient_id in patient_ids:
             pseudonym_gen.assign(patient_id)
 
-    if verbose:
+    if more_verbose:
         logger.debug(f"Using 'secret' key: {pepper}")
 
     # Step 1: Run OCR if enabled
     if ocr or paddle_ocr:
         ocr_output_dir = Path(tempfile.mkdtemp())
-        perform_ocr(input_dir_images, ocr_output_dir, paddle_ocr, verbose, threads)
+        perform_ocr(
+            input_dir_images,
+            ocr_output_dir,
+            paddle_ocr,
+            basic_verbose,
+            threads,
+        )
         input_dir_images = ocr_output_dir
 
     # Step 2: Run RSNA CTP
     if dcm_deidentify:
         anon_script = Path(os.getcwd()) / "ctp" / "anon.script"
-        ctp_output_dir = Path(tempfile.mkdtemp(dir=output_dir)) if hierarchical else output_dir
+        ctp_output_dir = (
+            Path(tempfile.mkdtemp(dir=output_dir)) if hierarchical else output_dir
+        )
         run_ctp(
             input_dir=input_dir_images,
             output_dir=ctp_output_dir,
@@ -555,7 +572,7 @@ def run(
             pepper=pepper,
             threads=threads,
             pseudonym_generator=pseudonym_gen,
-            verbose=verbose
+            verbose=more_verbose,
         )
         input_dir_images = ctp_output_dir
 
@@ -573,7 +590,7 @@ def run(
         input_dir,
         output_dir,
         secret_key=pepper,
-        verbose=verbose,
+        verbose=basic_verbose,
         pseudonym_generator=pseudonym_gen,
     )
 

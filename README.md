@@ -91,7 +91,8 @@ which should return the following:
 │ --tags-extract          --no-tags-extract             Extract tags from DICOM files and save them to a  │
 │                                                       CSV file (dcm_series_metadata.csv)                │
 │                                                       [default: tags-extract]                           │
-│ --verbose           -v                                Enable verbose logging                            │
+│ --verbose           -v                                Enable verbose logging (repeat for more, e.g. -vv)│
+│                                                       [default: 0]                                      │
 │ --version           -V                                Print version information                         │
 │ --pseudonym-prefix                           TEXT     The prefix to use for the patient's pseudonym id. │
 │                                                       You can use it as a template, passing '{site_id}' │
