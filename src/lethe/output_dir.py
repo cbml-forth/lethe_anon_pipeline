@@ -4,7 +4,10 @@ will be organized in a hierarchical structure based on the patient ID , study UI
 """
 
 import shutil
+import subprocess
+import sys
 from pathlib import Path
+from typing import Sequence
 
 import clevercsv
 from loguru import logger
@@ -25,7 +28,9 @@ def copy_and_organize(
     in the output folder will be organized in a hierarchical structure based on the patient ID, study UID,
     and series UID.
     """
-    logger.info(f"Copying {"and organizing hierarchically" if restructure else ""} into the output folder {output_folder}")
+    logger.info(
+        f"Copying {'and organizing hierarchically' if restructure else ''} into the output folder {output_folder}"
+    )
     cnt = 0
     dirs: dict[str, int] = {}
     tags_extracted: dict[tuple[str, str, str], list[tuple[str, str]]] = {}
@@ -90,3 +95,17 @@ def _export_extracted_tags(
             )
             num += 1
     logger.info(f"Tag Extractor: Wrote {num} series metadata rows to {output_csv}")
+
+
+def native_rmtrees(dirs: Sequence[Path]):
+    """Remove the folders (dirs) given
+
+    This skips Python's per-file overhead.
+    The gain is largest when the folders contain a deep tree of many files...
+    """
+    if not dirs:
+        return
+    if sys.platform == "win32":
+        subprocess.run(["cmd", "/c", "rmdir", "/s", "/q", *dirs], check=True)
+    else:
+        subprocess.run(["rm", "-rf", "--", *dirs], check=True)

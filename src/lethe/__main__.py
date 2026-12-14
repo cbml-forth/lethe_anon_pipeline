@@ -27,7 +27,7 @@ from .defaults import (
 from .dicom_utils import series_information, studies_information, unique_patient_ids
 from .hash_clinical import hash_clinical_csvs
 from .ocr_deidentify import perform_ocr
-from .output_dir import copy_and_organize
+from .output_dir import copy_and_organize, native_rmtrees
 from .pseudo import PseudonymGenerator
 from .version import __version__
 
@@ -546,9 +546,12 @@ def run(
     if more_verbose:
         logger.debug(f"Using 'secret' key: {pepper}")
 
+    temp_dirs: list[Path] = []
+
     # Step 1: Run OCR if enabled
     if ocr or paddle_ocr:
-        ocr_output_dir = Path(tempfile.mkdtemp())
+        ocr_output_dir = Path(tempfile.mkdtemp(dir=output_dir))
+        temp_dirs.append(ocr_output_dir)
         perform_ocr(
             input_dir_images,
             ocr_output_dir,
@@ -561,9 +564,12 @@ def run(
     # Step 2: Run RSNA CTP
     if dcm_deidentify:
         anon_script = Path(os.getcwd()) / "ctp" / "anon.script"
-        ctp_output_dir = (
-            Path(tempfile.mkdtemp(dir=output_dir)) if hierarchical else output_dir
-        )
+        if hierarchical:
+            ctp_output_dir = Path(tempfile.mkdtemp(dir=output_dir))
+            temp_dirs.append(ctp_output_dir)
+        else:
+            ctp_output_dir = output_dir
+
         run_ctp(
             input_dir=input_dir_images,
             output_dir=ctp_output_dir,
@@ -593,6 +599,8 @@ def run(
         verbose=basic_verbose,
         pseudonym_generator=pseudonym_gen,
     )
+    # Clean up: remove any temporary folders
+    native_rmtrees(temp_dirs)
 
 
 if __name__ == "__main__":
