@@ -22,3 +22,5 @@ go.sum
 
 # System enviroment variables
 env
+# Binary from a plain `go build`
+/lethe_ui
