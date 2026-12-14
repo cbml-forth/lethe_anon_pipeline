@@ -1,9 +1,11 @@
 import subprocess
-import time
+import sys
 import xml.etree.ElementTree as etree
 from collections import namedtuple
+from collections.abc import Iterable, Iterator
 from hashlib import sha256
 from pathlib import Path
+from typing import IO
 
 from loguru import logger
 
@@ -14,7 +16,20 @@ from .defaults import DEFAULT_UIDROOT
 CTPResults = namedtuple("CTPResults", ["elapsed_time", "processed_count"])
 
 
-def _process_ctp_output(lines: list[str]) -> CTPResults:
+def _tee(stream: IO[str], *sinks: IO[str]) -> Iterator[str]:
+    """Yield each line of `stream` while also writing it to every sink
+
+    Lines are written (and flushed) as soon as they are read, so the output
+    shows up live and nothing is kept in memory.
+    """
+    for line in stream:
+        for sink in sinks:
+            sink.write(line)
+            sink.flush()
+        yield line
+
+
+def _process_ctp_output(lines: Iterable[str]) -> CTPResults:
     elapsed_time = 0
     processed_count = 0
     for line in lines:
@@ -34,7 +49,7 @@ def run_ctp(
     pepper: str,
     threads: int,
     pseudonym_generator: PseudonymGenerator | None = None,
-    verbose: bool = False
+    verbose: bool = False,
 ) -> None:
     # use the folder of the anon.script as the current working directory
     cwd = anon_script.parent
@@ -103,23 +118,23 @@ def run_ctp(
     if verbose:
         cmd.append("-v")
 
-    log_file = output_dir / ("ctp-" + time.strftime("%Y%m%d-%H%M%S"))
-    stdout = log_file.with_name(log_file.name + ".out").open("w+")
-    stderr = log_file.with_name(log_file.name + ".err").open("w+")
+    logger.info(f"Running CTP command, output will be saved to {output_dir}")
+    # stderr is inherited, so it goes straight to the terminal. stdout is piped
+    # so that it can be echoed and parsed line by line as it arrives.
+    with subprocess.Popen(
+        cmd,
+        stdout=subprocess.PIPE,
+        cwd=cwd,
+        text=True,
+        errors="replace",
+        bufsize=1,
+    ) as process:
+        assert process.stdout is not None
+        results = _process_ctp_output(_tee(process.stdout, sys.stdout))
+        retcode = process.wait()
 
-    logger.info("Running CTP command, output will be saved to {}".format(output_dir))
-    logger.info("CTP standard output and error will be saved to {}".format(log_file))
-    process = subprocess.Popen(cmd, stdout=stdout, stderr=stderr, cwd=cwd)
-    retcode = process.wait()
-    stdout.flush()
-    stderr.flush()
-    stdout.seek(0)
-    stderr.seek(0)
-    results = _process_ctp_output(stdout.readlines())
-    for line in stderr.readlines():
-        print(f"CTP ERROR: {line}")
+    if retcode != 0:
+        logger.error(f"CTP exited with code {retcode}")
     logger.info(
         f"CTP command completed, elapsed time: {results.elapsed_time} seconds, files anonymized: {results.processed_count}"
     )
-    stdout.close()
-    stderr.close()
