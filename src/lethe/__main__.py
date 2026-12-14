@@ -548,59 +548,61 @@ def run(
 
     temp_dirs: list[Path] = []
 
-    # Step 1: Run OCR if enabled
-    if ocr or paddle_ocr:
-        ocr_output_dir = Path(tempfile.mkdtemp(dir=output_dir))
-        temp_dirs.append(ocr_output_dir)
-        perform_ocr(
-            input_dir_images,
-            ocr_output_dir,
-            paddle_ocr,
-            basic_verbose,
-            threads,
-        )
-        input_dir_images = ocr_output_dir
+    try:
+        # Step 1: Run OCR if enabled
+        if ocr or paddle_ocr:
+            ocr_output_dir = Path(tempfile.mkdtemp(dir=output_dir))
+            temp_dirs.append(ocr_output_dir)
+            perform_ocr(
+                input_dir_images,
+                ocr_output_dir,
+                paddle_ocr,
+                basic_verbose,
+                threads,
+            )
+            input_dir_images = ocr_output_dir
 
-    # Step 2: Run RSNA CTP
-    if dcm_deidentify:
-        anon_script = Path(os.getcwd()) / "ctp" / "anon.script"
-        if hierarchical:
-            ctp_output_dir = Path(tempfile.mkdtemp(dir=output_dir))
-            temp_dirs.append(ctp_output_dir)
-        else:
-            ctp_output_dir = output_dir
+        # Step 2: Run RSNA CTP
+        if dcm_deidentify:
+            anon_script = Path(os.getcwd()) / "ctp" / "anon.script"
+            if hierarchical:
+                ctp_output_dir = Path(tempfile.mkdtemp(dir=output_dir))
+                temp_dirs.append(ctp_output_dir)
+            else:
+                ctp_output_dir = output_dir
 
-        run_ctp(
-            input_dir=input_dir_images,
-            output_dir=ctp_output_dir,
-            anon_script=anon_script,
-            site_id=site_id,
-            pepper=pepper,
-            threads=threads,
-            pseudonym_generator=pseudonym_gen,
-            verbose=more_verbose,
-        )
-        input_dir_images = ctp_output_dir
+            run_ctp(
+                input_dir=input_dir_images,
+                output_dir=ctp_output_dir,
+                anon_script=anon_script,
+                site_id=site_id,
+                pepper=pepper,
+                threads=threads,
+                pseudonym_generator=pseudonym_gen,
+                verbose=more_verbose,
+            )
+            input_dir_images = ctp_output_dir
 
-    # Step 3: Copy and organize files if hierarchical if needed
-    if input_dir_images != output_dir:
-        copy_and_organize(
-            input_dir_images,
+        # Step 3: Copy and organize files if hierarchical if needed
+        if input_dir_images != output_dir:
+            copy_and_organize(
+                input_dir_images,
+                output_dir,
+                restructure=hierarchical,
+                extract_tags=extract_tags,
+            )
+
+        # Step 4: Hash any clinical CSVs found in the input directory:
+        hash_clinical_csvs(
+            input_dir,
             output_dir,
-            restructure=hierarchical,
-            extract_tags=extract_tags,
+            secret_key=pepper,
+            verbose=basic_verbose,
+            pseudonym_generator=pseudonym_gen,
         )
-
-    # Step 4: Hash any clinical CSVs found in the input directory:
-    hash_clinical_csvs(
-        input_dir,
-        output_dir,
-        secret_key=pepper,
-        verbose=basic_verbose,
-        pseudonym_generator=pseudonym_gen,
-    )
-    # Clean up: remove any temporary folders
-    native_rmtrees(temp_dirs)
+    finally:
+        # Clean up: remove any temporary folders
+        native_rmtrees(temp_dirs)
 
 
 if __name__ == "__main__":

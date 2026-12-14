@@ -6,8 +6,8 @@ will be organized in a hierarchical structure based on the patient ID , study UI
 import shutil
 import subprocess
 import sys
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 import clevercsv
 from loguru import logger
@@ -105,7 +105,10 @@ def native_rmtrees(dirs: Sequence[Path]):
     """
     if not dirs:
         return
-    if sys.platform == "win32":
-        subprocess.run(["cmd", "/c", "rmdir", "/s", "/q", *dirs], check=True)
-    else:
-        subprocess.run(["rm", "-rf", "--", *dirs], check=True)
+    try:
+        if sys.platform == "win32":
+            subprocess.run(["cmd", "/c", "rmdir", "/s", "/q", *dirs], check=True)
+        else:
+            subprocess.run(["rm", "-rf", "--", *dirs], check=True)
+    except (subprocess.CalledProcessError, OSError) as ex:
+        logger.warning(f"Could not remove temporary folders {dirs}: {ex}")
