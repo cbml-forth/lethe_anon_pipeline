@@ -59,6 +59,15 @@ jobs:
           echo "$v" > lethe_ui/version.txt
           echo "version: $v"
 
+      # windows-latest (Windows Server 2025) no longer ships NSIS, and without
+      # makensis `wails build -nsis` silently skips the installer.
+      - name: Install NSIS
+        if: matrix.build.nsis
+        shell: bash
+        run: |
+          choco install nsis -y --no-progress
+          echo "C:\\Program Files (x86)\\NSIS" >> "$GITHUB_PATH"
+
       - name: Wails Build
         uses: dAppServer/wails-build-action@main
         with:
