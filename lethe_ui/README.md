@@ -12,7 +12,8 @@ settings and pseudonym database.
 - A form with all the pipeline options: site ID, input and output folders
   (native folder pickers), CTP, pseudonymization and prefix, OCR (none,
   Tesseract or PaddleOCR), threads, hierarchical output, tag extraction,
-  verbose logging, image and "pull before run". Invalid fields are flagged as
+  verbose logging level (Off, Basic `-v`, Detailed `-vv`), image and "pull
+  before run". Invalid fields are flagged as
   you type.
 - The equivalent `docker run` command is hidden by default: open "Docker
   command" to see or copy it.

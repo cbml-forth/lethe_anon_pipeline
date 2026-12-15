@@ -22,7 +22,7 @@ Built with [Bubble Tea](https://github.com/charmbracelet/bubbletea),
     Threads                 10
     Hierarchical output     [✓] on
     Extract tags            [✓] on
-    Verbose logging         [✓] on
+    Verbose logging          Off   Basic (-v)   Detailed (-vv)
 
   ── Docker ────────────────────────────────────────────────────────────────────────
     Image                   ghcr.io/cbml-forth/eucaim_anon_pipeline
@@ -52,7 +52,8 @@ variables are honoured.
 
 - A form for all `lethe run` options: Site ID, input/output folders, CTP,
   pseudonymization (and prefix), OCR (Tesseract / PaddleOCR), threads,
-  hierarchical output, tag extraction, verbose logging, Docker image.
+  hierarchical output, tag extraction, verbose logging level (Off, `-v`,
+  `-vv`), Docker image.
 - Path inputs with inline completion (`→` to accept) and a floating folder browser window (`enter` / `ctrl+o`).
 - A preview of the equivalent `docker run` command, hidden by default (`ctrl+e` shows or hides it, `ctrl+y` copies it).
 - Runs the container through the Docker API: pulls the image if it is missing

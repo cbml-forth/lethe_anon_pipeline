@@ -91,8 +91,9 @@ which should return the following:
 │ --tags-extract          --no-tags-extract             Extract tags from DICOM files and save them to a  │
 │                                                       CSV file (dcm_series_metadata.csv)                │
 │                                                       [default: tags-extract]                           │
-│ --verbose           -v                                Enable verbose logging (repeat for more, e.g. -vv)│
-│                                                       [default: 0]                                      │
+│ --verbose           -v                                Enable verbose logging: -v adds lethe's debug     │
+│                                                       messages, -vv also the output of CTP and the OCR  │
+│                                                       engine                                            │
 │ --version           -V                                Print version information                         │
 │ --pseudonym-prefix                           TEXT     The prefix to use for the patient's pseudonym id. │
 │                                                       You can use it as a template, passing '{site_id}' │
@@ -111,8 +112,8 @@ which should return the following:
 - `--threads` can be used to specify the number of threads that RSNA CTP and PaddleOCR (if enabled) will use and it can be used to increase the speed of the pipeline if it runs in multi-core CPU. By default, it is set to 10.
 - `--hierarchical` (default) will organize the anonymized DICOM files into a hierarchical folder structure based on the patient ID, study ID, and series ID. Each output DICOM file will also have a name consisting of digits based on an auto-numbering system, e.g. `00001.dcm`, `00002.dcm`, etc. **We suggest to always keep this option in the default `--hierarchical` mode, because it makes the output folder structure more organized but more importantly it makes sure that no sensitive information is leaked through the folder and file names.**
 - `--tags-extract` (default) will extract tags from DICOM files and save them to a CSV file called `dcm_series_metadata.csv` in the output directory. Which tags are extracted is specified in the [tag_selection.csv](./tag_selection.csv) file. **NOTE**: this option has an effect only if the `--hierarchical` mode is enabled!
-- `-v` (or `--verbose`) will enable verbose mode, which will print more detailed information about the progress of the pipeline. In particular **the `secret key` used for the anonymization of the DICOM metadata will be printed to the console**.
-- `--secret <SECRET>` allows passing the secret key to be used for the anonymization of the DICOM metadata. This allows the consistent anonymization of a cohort of patients to be performed across multiple anonymization runs. You can get a "good" secret key either by running the pipeline once with the `--verbose` option or using the `utils secret` subcommand explained a [bit further below](#utilities).
+- `-v` (or `--verbose`) will enable verbose mode, which will print more detailed information (lethe's debug messages) about the progress of the pipeline. Give it twice (`-vv`) to also see the output of CTP and the OCR engine; in that case **the `secret key` used for the anonymization of the DICOM metadata will be printed to the console**.
+- `--secret <SECRET>` allows passing the secret key to be used for the anonymization of the DICOM metadata. This allows the consistent anonymization of a cohort of patients to be performed across multiple anonymization runs. You can get a "good" secret key either by running the pipeline once with the `-vv` option or using the `utils secret` subcommand explained a [bit further below](#utilities).
 
 > [!IMPORTANT]
 > Passing all these parameters on the command line can be intimidating for the unitiative user. For this reason we provide also a [desktop application](lethe_ui) with a graphical user interface that allows the user to specify these parameters and get back the Docker command to run.
