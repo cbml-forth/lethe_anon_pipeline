@@ -28,19 +28,19 @@ import (
 
 // Form is the run form as edited in the frontend.
 type Form struct {
-	SiteID          string `json:"siteId"`
-	InputDir        string `json:"inputDir"`
-	OutputDir       string `json:"outputDir"`
-	CTP             bool   `json:"ctp"`
-	Pseudonymize    bool   `json:"pseudonymize"`
-	PseudonymPrefix string `json:"pseudonymPrefix"`
-	OCR             string `json:"ocr"` // "", "tesseract" or "paddle"
-	Threads         string `json:"threads"`
-	Hierarchical    bool   `json:"hierarchical"`
-	ExtractTags     bool   `json:"extractTags"`
-	Verbose         bool   `json:"verbose"`
-	Image           string `json:"image"`
-	AlwaysPull      bool   `json:"alwaysPull"`
+	SiteID          string    `json:"siteId"`
+	InputDir        string    `json:"inputDir"`
+	OutputDir       string    `json:"outputDir"`
+	CTP             bool      `json:"ctp"`
+	Pseudonymize    bool      `json:"pseudonymize"`
+	PseudonymPrefix string    `json:"pseudonymPrefix"`
+	OCR             string    `json:"ocr"` // "", "tesseract" or "paddle"
+	Threads         string    `json:"threads"`
+	Hierarchical    bool      `json:"hierarchical"`
+	ExtractTags     bool      `json:"extractTags"`
+	Verbose         Verbosity `json:"verbose"` // 0, 1 or 2
+	Image           string    `json:"image"`
+	AlwaysPull      bool      `json:"alwaysPull"`
 }
 
 func formFromConfig(c Config) Form {
@@ -78,7 +78,7 @@ func (f Form) toConfig() Config {
 		Threads:         threads,
 		Hierarchical:    f.Hierarchical,
 		ExtractTags:     f.ExtractTags,
-		Verbose:         f.Verbose,
+		Verbose:         min(max(f.Verbose, 0), maxVerbosity),
 		AlwaysPull:      f.AlwaysPull,
 	}
 }
@@ -150,8 +150,8 @@ func (f Form) args() []string {
 	} else {
 		args = append(args, "--no-tags-extract")
 	}
-	if f.Verbose {
-		args = append(args, "-v")
+	if v := f.Verbose.flag(); v != "" {
+		args = append(args, v)
 	}
 	return append(args, strings.TrimSpace(f.SiteID))
 }

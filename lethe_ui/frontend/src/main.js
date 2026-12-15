@@ -19,7 +19,7 @@ document.addEventListener("alpine:init", () => {
       threads: "10",
       hierarchical: true,
       extractTags: true,
-      verbose: true,
+      verbose: 1, // 0 off, 1 -v, 2 -vv
       image: "",
       alwaysPull: false,
     },

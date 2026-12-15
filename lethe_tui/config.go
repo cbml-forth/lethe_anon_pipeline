@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 )
@@ -24,17 +25,49 @@ type Config struct {
 	SiteID          string `yaml:"site_id"`
 	PseudonymPrefix string `yaml:"pseudonym_prefix"`
 
-	Image        string `yaml:"image,omitempty"`
-	InputDir     string `yaml:"input_dir,omitempty"`
-	OutputDir    string `yaml:"output_dir,omitempty"`
-	CTP          bool   `yaml:"ctp"`
-	Pseudonymize bool   `yaml:"pseudonymize"`
-	OCR          string `yaml:"ocr"` // "", "tesseract" or "paddle"
-	Threads      int    `yaml:"threads,omitempty"`
-	Hierarchical bool   `yaml:"hierarchical"`
-	ExtractTags  bool   `yaml:"extract_tags"`
-	Verbose      bool   `yaml:"verbose"`
-	AlwaysPull   bool   `yaml:"always_pull"`
+	Image        string    `yaml:"image,omitempty"`
+	InputDir     string    `yaml:"input_dir,omitempty"`
+	OutputDir    string    `yaml:"output_dir,omitempty"`
+	CTP          bool      `yaml:"ctp"`
+	Pseudonymize bool      `yaml:"pseudonymize"`
+	OCR          string    `yaml:"ocr"` // "", "tesseract" or "paddle"
+	Threads      int       `yaml:"threads,omitempty"`
+	Hierarchical bool      `yaml:"hierarchical"`
+	ExtractTags  bool      `yaml:"extract_tags"`
+	Verbose      Verbosity `yaml:"verbose"`
+	AlwaysPull   bool      `yaml:"always_pull"`
+}
+
+// Verbosity is how many -v flags the pipeline gets: 0 (none), 1 (-v) or
+// 2 (-vv). Configs written before it was a level hold a bool, which reads
+// as 0 (false) or 1 (true).
+type Verbosity int
+
+const maxVerbosity Verbosity = 2
+
+func (v *Verbosity) UnmarshalYAML(n *yaml.Node) error {
+	var b bool
+	if err := n.Decode(&b); err == nil {
+		*v = 0
+		if b {
+			*v = 1
+		}
+		return nil
+	}
+	var i int
+	if err := n.Decode(&i); err != nil {
+		return fmt.Errorf("verbose: want 0, 1 or 2, got %q", n.Value)
+	}
+	*v = Verbosity(min(max(i, 0), int(maxVerbosity)))
+	return nil
+}
+
+// flag is the CLI flag for the level ("" for 0).
+func (v Verbosity) flag() string {
+	if v <= 0 {
+		return ""
+	}
+	return "-" + strings.Repeat("v", int(min(v, maxVerbosity)))
 }
 
 func defaultConfig() Config {
@@ -46,7 +79,7 @@ func defaultConfig() Config {
 		Threads:         10,
 		Hierarchical:    true,
 		ExtractTags:     true,
-		Verbose:         true,
+		Verbose:         1,
 	}
 }
 

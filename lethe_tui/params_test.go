@@ -39,7 +39,7 @@ func TestParamsAllOptions(t *testing.T) {
 		c.Threads = 4
 		c.Hierarchical = false
 		c.ExtractTags = false
-		c.Verbose = false
+		c.Verbose = 0
 	})
 	got := m.params().Args
 	want := []string{"run", "--no-ctp", "--pseudonymize", "--pseudonym-prefix", "X_{site_id}_",
@@ -104,5 +104,19 @@ func TestLineWriter(t *testing.T) {
 	want := []string{"a", "bc", "100%", "tail"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("got %q want %q", got, want)
+	}
+}
+
+func TestParamsVerbosityLevels(t *testing.T) {
+	for v, flag := range map[Verbosity]string{0: "", 1: "-v", 2: "-vv"} {
+		m := testModel(t, func(c *Config) { c.Verbose = v })
+		args := m.params().Args
+		if got := slices.Contains(args, "-v") || slices.Contains(args, "-vv"); got != (flag != "") ||
+			(flag != "" && !slices.Contains(args, flag)) {
+			t.Errorf("level %d: args %q, want flag %q", v, args, flag)
+		}
+		if m.toConfig().Verbose != v {
+			t.Errorf("level %d: saved as %d", v, m.toConfig().Verbose)
+		}
 	}
 }

@@ -119,8 +119,11 @@ func buildFields(cfg Config) []*field {
 		help: "Organize the output into Patient / Study / Series folders named by the anonymized UIDs"}
 	fs[fTags] = &field{kind: kindToggle, label: "Extract tags", on: cfg.ExtractTags,
 		help: "Save the extracted DICOM tags to dcm_series_metadata.csv"}
-	fs[fVerbose] = &field{kind: kindToggle, label: "Verbose logging", on: cfg.Verbose,
-		help: "Enable verbose logging"}
+	fs[fVerbose] = &field{kind: kindChoice, label: "Verbose logging",
+		help:   "Basic (-v): lethe's debug messages · Detailed (-vv): also CTP and OCR engine output, and the secret key",
+		values: []string{"0", "1", "2"},
+		names:  []string{"Off", "Basic (-v)", "Detailed (-vv)"}}
+	fs[fVerbose].sel = int(min(max(cfg.Verbose, 0), maxVerbosity))
 
 	fs[fSecDocker] = &field{kind: kindSection, label: "Docker"}
 	fs[fImage] = &field{kind: kindText, label: "Image",
@@ -206,8 +209,8 @@ func (m model) params() runParams {
 	} else {
 		args = append(args, "--no-tags-extract")
 	}
-	if f[fVerbose].on {
-		args = append(args, "-v")
+	if v := Verbosity(f[fVerbose].sel).flag(); v != "" {
+		args = append(args, v)
 	}
 	args = append(args, m.val(fSiteID))
 
@@ -246,7 +249,7 @@ func (m model) toConfig() Config {
 		Threads:         threads,
 		Hierarchical:    f[fHier].on,
 		ExtractTags:     f[fTags].on,
-		Verbose:         f[fVerbose].on,
+		Verbose:         Verbosity(f[fVerbose].sel),
 		AlwaysPull:      f[fPull].on,
 	}
 }

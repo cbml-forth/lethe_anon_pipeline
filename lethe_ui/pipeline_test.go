@@ -39,7 +39,7 @@ func TestArgsAllOptions(t *testing.T) {
 		c.Threads = 4
 		c.Hierarchical = false
 		c.ExtractTags = false
-		c.Verbose = false
+		c.Verbose = 0
 	})
 	want := []string{"run", "--no-ctp", "--pseudonymize", "--pseudonym-prefix", "X_{site_id}_",
 		"--paddle-ocr", "--threads", "4", "--no-hierarchical", "--no-tags-extract", "MOZ"}
@@ -149,5 +149,16 @@ func TestVCSVersion(t *testing.T) {
 	}
 	if got := vcsVersion(&debug.BuildInfo{}, true); got != "development build" {
 		t.Errorf("no vcs info: got %q", got)
+	}
+}
+
+func TestArgsVerbosityLevels(t *testing.T) {
+	for v, flag := range map[Verbosity]string{0: "", 1: "-v", 2: "-vv"} {
+		f := testForm(t, func(c *Config) { c.Verbose = v })
+		args := f.args()
+		if got := slices.Contains(args, "-v") || slices.Contains(args, "-vv"); got != (flag != "") ||
+			(flag != "" && !slices.Contains(args, flag)) {
+			t.Errorf("level %d: args %q, want flag %q", v, args, flag)
+		}
 	}
 }

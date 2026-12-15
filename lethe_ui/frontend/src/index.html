@@ -115,8 +115,14 @@
                     </div>
                     <div class="row">
                         <span class="label">Verbose logging</span>
-                        <label class="switch"><input type="checkbox" role="switch" x-model="form.verbose" />
-                            <span x-text="form.verbose ? 'on' : 'off'"></span></label>
+                        <div>
+                            <div class="choices" role="radiogroup">
+                                <label><input type="radio" name="verbose" value="0" x-model.number="form.verbose" /> Off</label>
+                                <label><input type="radio" name="verbose" value="1" x-model.number="form.verbose" /> Basic (-v)</label>
+                                <label><input type="radio" name="verbose" value="2" x-model.number="form.verbose" /> Detailed (-vv)</label>
+                            </div>
+                            <small class="hint">Basic: lethe's debug messages. Detailed: also CTP and OCR engine output, and the secret key.</small>
+                        </div>
                     </div>
                 </section>
 
