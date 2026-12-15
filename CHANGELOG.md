@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `-v` and `-vv` now set what gets logged. By default only info messages
+  and above are shown; `-v` adds lethe's debug messages (such as one line
+  per OCR file); `-vv` also shows the output of CTP and the OCR engine,
+  and logs the secret key.
+- The OCR progress bar is shown only when `-v` is not given.
+- In `lethe-tui` and Lethe-UI, verbose logging is a level: Off, Basic
+  (`-v`) or Detailed (`-vv`). Saved settings with verbose on or off load
+  as Basic or Off.
+
 ## [0.11.7] - 2026-12-15
 
 ### Added
