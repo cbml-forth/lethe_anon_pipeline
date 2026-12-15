@@ -39,16 +39,20 @@ cli = typer.Typer(add_completion=False)
 utils_cli = typer.Typer()
 cli.add_typer(utils_cli, name="utils", help="Additional utilities")
 
-# Remove default handler
-logger.remove()
 
-# Add my own handler with a custom format (no {name})
-logger.add(
-    sink=sys.stderr,
-    format="<green>{time:YYYY-MM-DD HH:mm:ss.SSS}</green> "
-    "| <level>{level: <8}</level> | "
-    "{function}:{line} - <level>{message}</level>",
-)
+def _configure_logging(level: str = "INFO") -> None:
+    """Send log messages of `level` and above to stderr, in our own format"""
+    logger.remove()
+    logger.add(
+        sink=sys.stderr,
+        level=level,
+        format="<green>{time:YYYY-MM-DD HH:mm:ss.SSS}</green> "
+        "| <level>{level: <8}</level> | "
+        "{function}:{line} - <level>{message}</level>",
+    )
+
+
+_configure_logging()
 
 
 def _create_secret_key() -> str:
@@ -482,7 +486,11 @@ def run(
             "-v",
             count=True,
             metavar="",
-            help="Enable verbose logging (repeat for more, e.g. -vv)",
+            show_default=False,
+            help=(
+                "Enable verbose logging: -v adds lethe's debug messages, "
+                "-vv also the output of CTP and the OCR engine"
+            ),
         ),
     ] = 0,
     version: Annotated[
@@ -528,7 +536,9 @@ def run(
     input_dir_images = input_dir.absolute()
     output_dir = output_dir.absolute()
 
-    basic_verbose = verbose_level >= 1
+    # 0: info and above; 1 (-v): also lethe's debug messages; 2 (-vv): also
+    # the output of the external tools (CTP, OCR engine) and the secret key
+    _configure_logging("DEBUG" if verbose_level >= 1 else "INFO")
     more_verbose = verbose_level >= 2
 
     pseudonym_gen: PseudonymGenerator | None = None
@@ -556,9 +566,10 @@ def run(
             perform_ocr(
                 input_dir_images,
                 ocr_output_dir,
-                paddle_ocr,
-                basic_verbose,
-                threads,
+                paddle_ocr=paddle_ocr,
+                progress=verbose_level == 0,
+                verbose=more_verbose,
+                threads=threads,
             )
             input_dir_images = ocr_output_dir
 
@@ -597,7 +608,6 @@ def run(
             input_dir,
             output_dir,
             secret_key=pepper,
-            verbose=basic_verbose,
             pseudonym_generator=pseudonym_gen,
         )
     finally:

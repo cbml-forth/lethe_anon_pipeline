@@ -195,7 +195,6 @@ def _parse_and_hash_csv(
     input_file: Path,
     output_file: Path,
     mapper: Callable[[list[str]], list[str]],
-    verbose: bool = False,
 ) -> None:
     """
     Parses an input CSV file, applies the given `mapper` function to each row, and writes the result to the output file.
@@ -214,7 +213,7 @@ def _parse_and_hash_csv(
         dialect = clevercsv.Sniffer().sniff(fp.read(10000))
         if dialect is None:
             logger.error(f"Failed to detect CSV dialect for file {input_file}")
-        if verbose:
+        else:
             logger.debug(f"Detected CSV dialect: {dialect.to_dict()}")
         fp.seek(0)
         reader = clevercsv.reader(fp, dialect)
@@ -245,7 +244,6 @@ def hash_clinical_csvs(
     secret_key: str,
     uidroot: str = DEFAULT_UIDROOT,
     ignore_prefix: str = DEFAULT_IGNORE_CSV_PREFIX,
-    verbose: bool = False,
     pseudonym_generator: PseudonymGenerator | None = None,
 ) -> None:
     """
@@ -290,7 +288,6 @@ def hash_clinical_csvs(
             input_clinical_csv,
             output_clinical_csv,
             mapper,
-            verbose=verbose,
         )
     for csv in csvs_to_be_copied:
         output_csv = output_dir / csv.name

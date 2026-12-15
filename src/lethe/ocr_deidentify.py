@@ -12,6 +12,7 @@ def perform_ocr(
     input_dir: Path,
     output_dir: Path,
     paddle_ocr: bool = True,
+    progress: bool = True,
     verbose: bool = False,
     threads: int = DEFAULT_CPU_THREADS,
 ) -> None:
@@ -25,10 +26,10 @@ def perform_ocr(
             config_file="PaddleOCR.yaml",
             num_threads=threads,
         )
-    logger.info("Starting OCR pipeline, output will be saved to {}".format(output_dir))
+    logger.info(f"Starting OCR pipeline, output will be saved to {output_dir}")
     cnt = 0
     files_to_process = input_dir.rglob("*")
-    files_with_progress = files_to_process if verbose else tqdm(files_to_process)
+    files_with_progress = tqdm(files_to_process) if progress else files_to_process
     time_start = time.time()
     for file_path in files_with_progress:
         if not file_path.is_file():
@@ -41,15 +42,14 @@ def perform_ocr(
         output_path_dir = output_dir / file_path.parent.relative_to(input_dir)
         if not output_path_dir.exists():
             output_path_dir.mkdir(parents=True, exist_ok=True)
-        if verbose:
-            logger.info(f"OCR processing file {file_path}")
+        logger.debug(f"OCR processing file {file_path}")
         engine.redact_from_file(
             os.fspath(file_path),
             os.fspath(output_path_dir),
             fill="contrast",
             use_metadata=True,
             save_bboxes=False,
-            verbose=False,
+            verbose=verbose,
         )
         cnt += 1
     time_end = time.time()

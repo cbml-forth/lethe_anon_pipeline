@@ -119,8 +119,10 @@ def run_ctp(
         cmd.append("-v")
 
     logger.info(f"Running CTP command, output will be saved to {output_dir}")
-    # stderr is inherited, so it goes straight to the terminal. stdout is piped
-    # so that it can be echoed and parsed line by line as it arrives.
+    # stderr is inherited, so errors always reach the terminal. stdout is piped
+    # so that it can be parsed line by line as it arrives; it is echoed to our
+    # own stdout only in verbose mode.
+    echo_to = (sys.stdout,) if verbose else ()
     with subprocess.Popen(
         cmd,
         stdout=subprocess.PIPE,
@@ -130,7 +132,7 @@ def run_ctp(
         bufsize=1,
     ) as process:
         assert process.stdout is not None
-        results = _process_ctp_output(_tee(process.stdout, sys.stdout))
+        results = _process_ctp_output(_tee(process.stdout, *echo_to))
         retcode = process.wait()
 
     if retcode != 0:
